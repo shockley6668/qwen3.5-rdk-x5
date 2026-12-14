@@ -25,6 +25,9 @@ main() { # a function, so that a half-downloaded script does nothing
   say "Downloading to $dir (resumes if interrupted)"
   get qwen35-x5-runtime.tar.gz "$dir" cce068bec271234d6f73a5ac1900cc2d2afcacc360afbeed62260492a09738b2
   tar -xzf "$dir/qwen35-x5-runtime.tar.gz" -C "$dir"
+  for a in run.sh ask_image.py ollama_api.py no_think.jinja; do # the newest scripts, whole or not at all
+    curl -fsSL --retry 5 -o "$dir/.$a.new" "$RAW/scripts/$a" || die "could not download $a"; mv "$dir/.$a.new" "$dir/$a"; done
+  chmod +x "$dir"/*.sh "$dir"/*.py
   get qwen3.5-0.8b-x5-s8.gguf "$dir/models" 3fbfbeeffccd616be9038d2eb4a66817246caecf45536977537b8b17b6d2f1bd
   if [ $text = 0 ]; then
     get mmproj-F16.gguf "$dir/models" 56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453
@@ -36,14 +39,15 @@ main() { # a function, so that a half-downloaded script does nothing
 
   say "Done"
   cat <<TXT
-Chat:                 $dir/run.sh chat
+Chat window:          HOST=0.0.0.0 $dir/run.sh web     then open the address it prints in any browser on your network
+Chat in the terminal: $dir/run.sh chat
 Ask about a picture:  $dir/run.sh see $dir/eagle.jpg "What is in this picture?"
-Keep it running:      $dir/run.sh serve     (API and chat page on http://127.0.0.1:8080)
 Remove everything:    rm -r $dir
 TXT
 }
 
 REPO=ShockleyWong/Qwen3.5-0.8B-RDK-X5-GGUF
+RAW=https://raw.githubusercontent.com/shockley6668/qwen3.5-rdk-x5/${QWEN_REF:-main}
 get() { # file dir sha256
   local out=$2/$1 base
   if [ -f "$out" ] && echo "$3  $out" | sha256sum -c --status; then echo "have $1"; return; fi

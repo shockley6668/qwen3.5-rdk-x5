@@ -4,6 +4,7 @@
 #   run.sh ask "question"            one answer, then exit
 #   run.sh see photo.jpg "question"  ask about a picture
 #   run.sh serve [port]              OpenAI-compatible server on 127.0.0.1 (HOST=0.0.0.0 to expose it)
+#   run.sh web [port]               chat window in the browser (8080) and Ollama's API for apps (11434); HOST=0.0.0.0 opens both to your network
 #   run.sh bench                     speed of the text model
 # Environment: MODEL, VIT (comma-separated BPU models), THREADS (8), CTX (4096), THINK=1 to let the model reason first, CPU_VISION=1 to skip the BPU.
 set -euo pipefail
@@ -35,7 +36,22 @@ PY
            --image "$1" -p "${2:-描述一下这张图片。}" < /dev/null \
            2> >(sed -unE 's/\x1b\[[0-9;]*m//g; s/.*(vision: [0-9]+x.*)/[\1]/p; s/.*(bpu: .*failed.*)/[\1]/p; /^error/p; s/.*  eval time = .*, *([0-9.]+) tokens per second.*/[text: \1 tokens per second]/p' >&2)
          sleep 0.3 ;;
-  serve) exec "$B/llama-server" "${COMMON[@]}" "${THINKING[@]}" --mmproj "$MMPROJ" --alias "${NAME:-Qwen3.5-0.8B}" --no-warmup -np 1 --host "${HOST:-127.0.0.1}" --port "${1:-8080}" ;;
+  serve) # the built-in chat page would send about 1,200 tokens of tool descriptions with every chat, 19 s here and no use to a 0.8B model
+         exec "$B/llama-server" --ui-config '{"customJson":"{\"tools\":[]}"}' "${COMMON[@]}" "${THINKING[@]}" --mmproj "$MMPROJ" --alias "${NAME:-Qwen3.5-0.8B}" --no-warmup -np 1 --host "${HOST:-127.0.0.1}" --port "${1:-8080}" ;;
+  web|ollama)
+         L=${LLM_PORT:-8080}; H=${HOST:-127.0.0.1}; W=${1:-11434}
+         if [ "$(curl -s -m 2 "127.0.0.1:$W/")" = "Ollama is running" ]; then
+           IP=$(hostname -I | awk '{print $1}'); echo "already running"; curl -sf -m 2 "http://$IP:$L/health" >/dev/null && echo "chat window:      http://$IP:$L"; echo "for Ollama apps:  http://$IP:$W"; echo "to stop it:       pkill -f ollama_api.py"; exit 0; fi
+         if (exec 3<>"/dev/tcp/127.0.0.1/$W") 2>/dev/null; then echo "port $W is used by another program; pick one, for example:  $0 web 11500" >&2; exit 1; fi
+         if ! curl -sf "127.0.0.1:$L/health" >/dev/null; then
+           echo "loading the model, about 20 s"; mkdir -p "$D/logs"; HOST=$H "$0" serve "$L" > "$D/logs/serve.log" 2>&1 & P=$!; trap 'kill $P 2>/dev/null' EXIT
+           until curl -sf "127.0.0.1:$L/health" >/dev/null; do kill -0 $P 2>/dev/null || { tail -n 5 "$D/logs/serve.log"; exit 1; }; sleep 1; done
+         fi
+         IP=127.0.0.1; [ "$H" = 127.0.0.1 ] || IP=$(hostname -I | awk '{print $1}')
+         curl -sf -m 2 "http://$IP:$L/health" >/dev/null && echo "chat window:      http://$IP:$L"
+         echo "for Ollama apps:  http://$IP:$W   model qwen3.5:0.8b"
+         [ "$H" = 127.0.0.1 ] || echo "(no password: anyone on this network can use them)"
+         HOST=$H PORT=$W LLAMA=http://127.0.0.1:$L NAME=qwen3.5:0.8b python3 "$D/ollama_api.py" ;;
   bench) exec "$B/llama-bench" -m "$MODEL" -t 4,8 -p 128 -n 32 -r 3 ;;
-  *) sed -n 2,9p "$0"; exit 1 ;;
+  *) sed -n 2,10p "$0"; exit 1 ;;
 esac

@@ -26,13 +26,16 @@ curl -fsSL https://raw.githubusercontent.com/shockley6668/qwen3.5-rdk-x5/main/in
 
 ```bash
 cd ~/qwen35
+HOST=0.0.0.0 ./run.sh web              # 聊天窗口，局域网里的浏览器都能打开，可以传图
 ./run.sh chat                          # 终端对话
 ./run.sh see eagle.jpg "图里有什么？"     # 看图（每次重新加载模型，共约 18 秒）
-./run.sh serve                         # 常驻服务：兼容 OpenAI 接口，自带聊天网页 http://127.0.0.1:8080
+./run.sh serve                         # 只开服务：兼容 OpenAI 接口，http://127.0.0.1:8080
 ./ask_image.py eagle.jpg "图里有什么？"   # 通过服务看图
 ```
 
-- `HOST=0.0.0.0 ./run.sh serve` 让局域网也能访问（没有密码，自行评估）。
+- **聊天窗口**：`run.sh web` 启动后会打印地址，例如 `http://192.168.1.20:8080`。用的是 llama.cpp 自带的网页，不用另外安装。按 Ctrl+C 或运行 `pkill -f ollama_api.py` 关闭。
+- **Ollama 客户端**：同一条命令还会在 11434 端口提供 Ollama 接口。在任意 Ollama 客户端里把服务器填成 `http://板子IP:11434`，模型选 `qwen3.5:0.8b`。不用安装 Ollama，看图仍然走 BPU。
+- `HOST=0.0.0.0` 表示对局域网开放，没有密码，自行评估；不加就只有板子自己能访问。
 - `CPU_VISION=1` 改用 CPU 看图，`THINK=1` 先思考再回答。
 - BPU 不可用时会自动退回 CPU 编码，结果仍然正确，只是慢（约 17 秒一张）。
 

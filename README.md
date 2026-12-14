@@ -26,13 +26,16 @@ It downloads about 1.2 GB into `~/qwen35`, checks every file, and asks before it
 
 ```bash
 cd ~/qwen35
+HOST=0.0.0.0 ./run.sh web                         # chat window for every browser on your network, pictures included
 ./run.sh chat                                     # chat in the terminal
 ./run.sh see eagle.jpg "What is in this picture?" # one picture, one answer (loads the models each time, about 18 s)
-./run.sh serve                                    # keep it running: OpenAI-compatible API and a chat page on http://127.0.0.1:8080
+./run.sh serve                                    # only the server: OpenAI-compatible API on http://127.0.0.1:8080
 ./ask_image.py eagle.jpg "What is this?"          # ask the running server about a picture
 ```
 
-- `HOST=0.0.0.0 ./run.sh serve` opens the server to your network. There is no password.
+- **Chat window:** `run.sh web` prints its address, for example `http://192.168.1.20:8080`. It is llama.cpp's own page, so there is nothing else to install. Stop it with Ctrl+C or `pkill -f ollama_api.py`.
+- **Ollama apps:** the same command also answers Ollama's API on port 11434. Enter `http://<board>:11434` as the server in any Ollama app and choose `qwen3.5:0.8b`. Ollama itself is not needed, and pictures still go through the BPU.
+- `HOST=0.0.0.0` opens it to your network and there is no password. Leave it out to keep everything on the board.
 - `CPU_VISION=1` encodes pictures on the CPU. `THINK=1` lets the model reason first.
 - If the BPU cannot be used, pictures fall back to the CPU: same answers, about 17 s each.
 

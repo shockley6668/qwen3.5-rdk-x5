@@ -14,7 +14,7 @@ MODEL=${MODEL:-$D/models/qwen3.5-0.8b-x5-s8.gguf}
 [ -f "$MODEL" ] || MODEL=$D/models/Qwen3.5-0.8B-Q4_0.gguf
 MMPROJ=$D/models/mmproj-F16.gguf
 # every compiled size; each picture uses the one with the closest aspect ratio
-VIT=${VIT:-$(ls "$D"/models/qwen35_vit_x5_*x*.bin 2>/dev/null | paste -sd, -)}
+VIT=${VIT:-$(ls "$D"/models/qwen35_vit_x5_*x*.bin 2>/dev/null | paste -sd, - || true)}
 COMMON=(-m "$MODEL" -t "${THREADS:-8}" -c "${CTX:-4096}")
 THINKING=(--reasoning off); [ "${THINK:-0}" = 1 ] && THINKING=(--reasoning on)
 if [ "${CPU_VISION:-0}" != 1 ] && [ -n "$VIT" ]; then export MTMD_BPU_VIT=$VIT; fi
